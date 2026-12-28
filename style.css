@@ -15,6 +15,14 @@ body.warnt #uhr::before{animation:glut 1s ease-in-out infinite alternate}
 #tier{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
 #plaetze{position:absolute;inset:0;pointer-events:none}
 #plaetze i{position:absolute;background:var(--flaeche);transition:background .4s}
+#tier{--panzer:#d98d8b;--panzer-hell:#e6a49c;--ring:#a95d66;--schwanz:#b9696f;--bein:#9c5560;--dunkel:#8f4a55;--punkt:#c4767a;--haut:#e8b3a8;--ohr:#f3cfc4}
+#tier[data-farbe]{--panzer-hell:color-mix(in srgb,var(--panzer) 78%,#fff);--ring:color-mix(in srgb,var(--panzer) 66%,#1c1030);--schwanz:color-mix(in srgb,var(--panzer) 80%,#1c1030);--bein:color-mix(in srgb,var(--panzer) 62%,#1c1030);--dunkel:color-mix(in srgb,var(--panzer) 50%,#1c1030);--punkt:color-mix(in srgb,var(--panzer) 84%,#1c1030);--haut:color-mix(in srgb,var(--panzer) 45%,#fbe6d8);--ohr:color-mix(in srgb,var(--panzer) 20%,#fbe6d8)}
+#tier[data-farbe="1"]{--panzer:#5fa8ee}
+#tier[data-farbe="2"]{--panzer:#93cf5a}
+#tier[data-farbe="3"]{--panzer:#a583ea}
+#tier[data-farbe="4"]{--panzer:#f5853f}
+#tier[data-farbe="5"]{--panzer:#dcdfe2}
+#tier path,#tier circle,#tier ellipse{transition:fill .25s,stroke .25s}
 #tier svg{position:absolute;overflow:visible}
 #kugel{visibility:hidden}
 #tier.rollt #kugel{visibility:visible}
@@ -59,6 +67,7 @@ label.zeile{cursor:pointer}
   #fuss{width:38%;align-self:center;padding:0 20px}
   dialog{max-width:740px;padding-top:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
   dialog[open]{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;align-items:center}
+  .zeile{min-height:46px}
   h2,#knoepfe{grid-column:1/3}
 }
 @media (prefers-reduced-motion:reduce){#auge,body.warnt #rest,body.warnt #uhr::before{animation:none}}

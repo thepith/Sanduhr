@@ -7,7 +7,7 @@ const DREH = 1100;            // Dauer des Umdrehens in ms
 // ende = Zeitpunkt, an dem der Sand durch ist (0 = steht)
 let dauer = 300, ende = 0;
 let spieler = 2, dran = 0;    // dran: Platz, an dem das Gürteltier sitzt
-let vorwarnung = 10, tonVor = false, tonEnde = false;
+let vorwarnung = 10, tonVor = false, tonEnde = false, bunt = false;
 let dreh = null;              // {start, rest, von}
 let fertigSeit = 0;
 try {
@@ -16,11 +16,11 @@ try {
   if (s.spieler >= 2 && s.spieler <= 6) spieler = Math.round(s.spieler);
   if (s.dran >= 0 && s.dran < spieler) dran = Math.round(s.dran);
   if (s.vorwarnung >= 0 && s.vorwarnung <= 60) vorwarnung = Math.round(s.vorwarnung);
-  tonVor = !!s.tonVor; tonEnde = !!s.tonEnde;
+  tonVor = !!s.tonVor; tonEnde = !!s.tonEnde; bunt = !!s.bunt;
   if (s.ende > Date.now() && s.ende <= Date.now() + dauer * 1000 + DREH) ende = s.ende;
 } catch {}
 function sichern() {
-  try { localStorage.setItem('sanduhr', JSON.stringify({ dauer, ende, spieler, dran, vorwarnung, tonVor, tonEnde })); } catch {}
+  try { localStorage.setItem('sanduhr', JSON.stringify({ dauer, ende, spieler, dran, vorwarnung, tonVor, tonEnde, bunt })); } catch {}
 }
 // Anteil des Sandes, der noch oben ist
 const anteil = t => ende ? Math.min(1, Math.max(0, (ende - t) / (dauer * 1000))) : 0;
@@ -290,6 +290,9 @@ function tier(p) {
     x = $('uhr').offsetLeft + mx + ab * platz + weg; y = $('uhr').offsetTop + boden + 7 * S;
     blick = -seite;
   }
+  // Farbe des Spielers; gewechselt wird auf halbem Weg. Platz 0 behält das Rosa.
+  const farbe = bunt ? (dreh && p < .5 ? dreh.von : dran) : 0;
+  if (+(el.dataset.farbe || 0) !== farbe) { if (farbe) el.dataset.farbe = farbe; else delete el.dataset.farbe; }
   el.classList.toggle('rollt', !!rollt);
   el.style.translate = `${x}px ${y}px`;
   el.style.rotate = w + 'deg';
@@ -361,7 +364,7 @@ $('tonVor').onchange = e => { if (e.target.checked) { tonBereit(); klangVor(); }
 $('tonEnde').onchange = e => { if (e.target.checked) { tonBereit(); klangEnde(); } };
 $('einstellen').onclick = () => {
   neuSp = spieler; neuVw = vorwarnung; stufen();
-  $('tonVor').checked = tonVor; $('tonEnde').checked = tonEnde;
+  $('bunt').checked = bunt; $('tonVor').checked = tonVor; $('tonEnde').checked = tonEnde;
   $('blatt').showModal();
   $('min').scrollTop = Math.floor(dauer / 60) * ZEILE;
   $('sek').scrollTop = dauer % 60 * ZEILE;
@@ -377,7 +380,7 @@ $('fertig').onclick = () => {
     wachhalten();
   }
   if (neuSp !== spieler) { spieler = neuSp; dran = 0; dreh = null; masse(); }
-  vorwarnung = neuVw; tonVor = $('tonVor').checked; tonEnde = $('tonEnde').checked;
+  vorwarnung = neuVw; bunt = $('bunt').checked; tonVor = $('tonVor').checked; tonEnde = $('tonEnde').checked;
   sichern();
   $('blatt').close();
 };

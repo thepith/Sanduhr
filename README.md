@@ -6,6 +6,7 @@ Eine einfache Sanduhr als Web-App, mit Gürteltier.
 - Einstellungen (bleiben gespeichert):
   - Zeit: 1 Sekunde bis 99:59 Minuten.
   - Spieler: 2 bis 6. Das Gürteltier rollt bei jedem Umdrehen im Uhrzeigersinn zum nächsten Platz.
+  - Farbe je Spieler: Das Gürteltier hat auf jedem Platz eine eigene Farbe.
   - Vorwarnung: 5 bis 60 Sekunden vor dem Ende oder aus, auf Wunsch mit Ton.
   - Ton am Ende.
 - Läuft offline und lässt sich zum Home-Bildschirm hinzufügen.

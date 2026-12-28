@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sanduhr</title>
+<meta name="description" content="Eine einfache Sanduhr mit Gürteltier. Tippen dreht sie um.">
+<meta name="theme-color" content="#12353b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sanduhr">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="buehne">
+  <div id="uhr" role="button" tabindex="0" aria-label="Sanduhr umdrehen und neu starten">
+    <canvas id="bild" aria-hidden="true"></canvas>
+    <div id="tier" aria-hidden="true">
+      <svg id="steht" viewBox="0 0 140 90">
+        <defs><clipPath id="p"><path d="M14 71C11 34 35 13 61 13S107 35 104 71Q59 79 14 71Z"/></clipPath></defs>
+        <path d="M24 56C10 62 6 74 1 84C12 82 24 78 32 72Z" fill="#b9696f"/>
+        <path d="M13 66l8 9M7 74l6 6" stroke="#8f4a55" stroke-width="2"/>
+        <path d="M36 66h13v17q0 4-4 4h-9zM80 66h12v17q0 4-4 4h-8z" fill="#9c5560"/>
+        <ellipse cx="111" cy="35" rx="4.5" ry="12" transform="rotate(16 111 35)" fill="#9c5560"/>
+        <path d="M94 42C108 37 119 45 125 56L137 68Q140 74 133 75L108 77C97 75 91 60 94 42Z" fill="#e8b3a8"/>
+        <ellipse cx="103" cy="34" rx="5" ry="13" transform="rotate(4 103 34)" fill="#d98d8b"/>
+        <ellipse cx="103" cy="35" rx="2.4" ry="9" transform="rotate(4 103 35)" fill="#f3cfc4"/>
+        <circle cx="135" cy="71" r="3" fill="#5b2d3a"/>
+        <path d="M120 71q5 2 9 0" stroke="#8f4a55" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <g id="auge"><circle cx="114" cy="57" r="3.8" fill="#3a1c28"/><circle cx="115.3" cy="55.7" r="1.2" fill="#fff"/></g>
+        <path d="M24 66h15v18q0 4-4 4H24zM88 66h14v18q0 4-4 4H88z" fill="#d98d8b"/>
+        <g clip-path="url(#p)">
+          <path d="M0 0h140v90H0z" fill="#d98d8b"/>
+          <path d="M37 0h44q9 40 0 90H37q-9-45 0-90z" fill="#e6a49c"/>
+          <path d="M37 0q-9 45 0 90M46 0q-6 45 0 90M55 0q-3 45 0 90M64 0q3 45 0 90M73 0q6 45 0 90M82 0q9 45 0 90" stroke="#a95d66" stroke-width="2.6" fill="none"/>
+          <path d="M0 64Q59 74 120 64V90H0z" fill="#8f4a55" opacity=".28"/>
+          <g fill="#c4767a"><circle cx="24" cy="40" r="2"/><circle cx="22" cy="52" r="2"/><circle cx="28" cy="30" r="2"/><circle cx="94" cy="40" r="2"/><circle cx="97" cy="52" r="2"/><circle cx="90" cy="29" r="2"/></g>
+        </g>
+      </svg>
+      <svg id="kugel" viewBox="-40 -40 80 80">
+        <defs><clipPath id="k"><circle r="37"/></clipPath></defs>
+        <g clip-path="url(#k)">
+          <circle r="37" fill="#d98d8b"/>
+          <path d="M-30-40Q0-14 30-40L40-20 0 6-40-20z" fill="#e6a49c"/>
+          <path d="M-40 8Q0 34 40 8M-40-4Q0 22 40-4M-40-16Q0 10 40-16M-36-28Q0-4 36-28" stroke="#a95d66" stroke-width="3" fill="none"/>
+          <path d="M-13 40Q-10 20 2 17 10 26 14 40z" fill="#e8b3a8"/>
+          <path d="M8 40Q8 26 18 20 22 30 22 40z" fill="#b9696f"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <div id="fuss">
+    <div id="rest" role="timer"></div>
+    <p id="hinweis" aria-live="polite"></p>
+    <button id="einstellen" type="button">Zeit einstellen</button>
+  </div>
+</main>
+
+<dialog id="blatt" aria-labelledby="titel">
+  <h2 id="titel">Zeit einstellen</h2>
+  <div id="raeder">
+    <div class="rad" id="min" role="spinbutton" tabindex="0" aria-label="Minuten"></div><span>Min.</span>
+    <div class="rad" id="sek" role="spinbutton" tabindex="0" aria-label="Sekunden"></div><span>Sek.</span>
+  </div>
+  <div id="knoepfe">
+    <button id="abbrechen" type="button">Abbrechen</button>
+    <button id="fertig" type="button">Übernehmen</button>
+  </div>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>

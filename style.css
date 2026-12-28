@@ -1,0 +1,42 @@
+:root{--grund:#12353b;--boden:#0d282d;--sand:#f4b63f;--hell:#f6ead6;--matt:#a9c1bf;--flaeche:#1c4850}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--boden)}
+body{color:var(--hell);font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+#buehne{height:100dvh;display:flex;flex-direction:column;cursor:pointer;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#uhr{flex:1;min-height:0;position:relative;outline:none}
+#uhr::before{content:"";position:absolute;inset:-100px -100vw var(--bodenhoehe,40px);background:var(--grund)}
+#uhr:focus-visible::after{content:"";position:absolute;inset:8px;border:2px solid var(--sand);border-radius:20px}
+#bild{position:absolute;inset:0;width:100%;height:100%}
+#tier{position:absolute;left:0;top:0;width:0;height:0}
+#tier svg{position:absolute;overflow:visible}
+#kugel{visibility:hidden}
+#tier.rollt #kugel{visibility:visible}
+#tier.rollt #steht{visibility:hidden}
+#auge{transform-box:fill-box;transform-origin:center;animation:blinzeln 5s infinite}
+@keyframes blinzeln{0%,95%,100%{transform:none}97.5%{transform:scaleY(.1)}}
+#fuss{text-align:center;padding:0 20px 18px;position:relative}
+#rest{font-size:clamp(44px,13vmin,72px);font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums}
+#hinweis{color:var(--matt);font-size:16px;min-height:1.4em;margin:2px 0 12px}
+button{font:inherit;font-size:17px;font-weight:600;min-height:48px;padding:0 24px;border:0;border-radius:24px;background:var(--flaeche);color:var(--hell);cursor:pointer}
+button:focus-visible,.rad:focus-visible{outline:2px solid var(--sand);outline-offset:2px}
+dialog{position:fixed;inset:auto 0 0;width:100%;max-width:440px;max-height:100dvh;overflow:auto;margin:0 auto;border:0;border-radius:28px 28px 0 0;background:var(--flaeche);color:var(--hell);padding:22px 22px calc(22px + env(safe-area-inset-bottom))}
+dialog::backdrop{background:#061517a6}
+h2{font-size:20px;text-align:center}
+#raeder{position:relative;display:flex;justify-content:center;align-items:center;gap:8px;margin:14px 0 20px;font-size:17px}
+#raeder::before{content:"";position:absolute;left:0;right:0;height:44px;border-radius:14px;background:var(--grund)}
+#raeder span{position:relative;color:var(--matt);width:48px}
+.rad{position:relative;height:180px;width:76px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;padding:68px 0;border-radius:14px;touch-action:pan-y;overscroll-behavior:contain;
+  -webkit-mask:linear-gradient(#0000,#000 40%,#000 60%,#0000);mask:linear-gradient(#0000,#000 40%,#000 60%,#0000)}
+.rad::-webkit-scrollbar{display:none}
+.rad div{height:44px;line-height:44px;text-align:center;font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;scroll-snap-align:center;cursor:pointer}
+#knoepfe{display:flex;gap:10px}
+#knoepfe button{flex:1;padding:0 12px}
+#abbrechen{background:var(--grund)}
+#fertig{background:var(--sand);color:#2b1c04}
+#fertig:disabled{opacity:.4}
+@media (orientation:landscape) and (max-height:520px){
+  #buehne{flex-direction:row;align-items:stretch}
+  #fuss{width:38%;align-self:center;padding:0 20px}
+}
+@media (prefers-reduced-motion:reduce){#auge{animation:none}}

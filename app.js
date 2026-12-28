@@ -5,16 +5,22 @@ const DREH = 1100;            // Dauer des Umdrehens in ms
 
 // ---------- Zustand ----------
 // ende = Zeitpunkt, an dem der Sand durch ist (0 = steht)
-let dauer = 300, ende = 0, seite = -1;
-let dreh = null;              // {start, rest}
+let dauer = 300, ende = 0;
+let spieler = 2, dran = 0;    // dran: Platz, an dem das Gürteltier sitzt
+let vorwarnung = 10, tonVor = false, tonEnde = false;
+let dreh = null;              // {start, rest, von}
 let fertigSeit = 0;
 try {
   const s = JSON.parse(localStorage.getItem('sanduhr') || '{}');
   if (s.dauer >= 1 && s.dauer <= 5999) dauer = Math.round(s.dauer);
+  if (s.spieler >= 2 && s.spieler <= 6) spieler = Math.round(s.spieler);
+  if (s.dran >= 0 && s.dran < spieler) dran = Math.round(s.dran);
+  if (s.vorwarnung >= 0 && s.vorwarnung <= 60) vorwarnung = Math.round(s.vorwarnung);
+  tonVor = !!s.tonVor; tonEnde = !!s.tonEnde;
   if (s.ende > Date.now() && s.ende <= Date.now() + dauer * 1000 + DREH) ende = s.ende;
 } catch {}
 function sichern() {
-  try { localStorage.setItem('sanduhr', JSON.stringify({ dauer, ende })); } catch {}
+  try { localStorage.setItem('sanduhr', JSON.stringify({ dauer, ende, spieler, dran, vorwarnung, tonVor, tonEnde })); } catch {}
 }
 // Anteil des Sandes, der noch oben ist
 const anteil = t => ende ? Math.min(1, Math.max(0, (ende - t) / (dauer * 1000))) : 0;
@@ -36,12 +42,41 @@ async function wachhalten() {
 }
 document.addEventListener('visibilitychange', wachhalten);
 
+// ---------- Töne ----------
+let ton = null;
+function tonBereit() {        // iPhone: Ton geht erst nach einem Tippen
+  try {
+    ton = ton || new (window.AudioContext || window.webkitAudioContext)();
+    if (ton.state !== 'running') ton.resume().catch(() => {});
+  } catch {}
+}
+function klang(noten) {       // [Beginn, Frequenz, Länge]
+  if (!ton) return;
+  const spiele = () => noten.forEach(([ab, f, l]) => {
+    const t = ton.currentTime + .03 + ab;
+    for (const [mal, laut] of [[1, .4], [2.76, .1]]) {
+      const o = ton.createOscillator(), v = ton.createGain();
+      o.frequency.value = f * mal;
+      v.gain.setValueAtTime(0, t);
+      v.gain.linearRampToValueAtTime(laut, t + .008);
+      v.gain.exponentialRampToValueAtTime(.0005, t + l / Math.sqrt(mal));
+      o.connect(v).connect(ton.destination);
+      o.start(t); o.stop(t + l);
+    }
+  });
+  if (ton.state === 'running') spiele(); else ton.resume().then(spiele).catch(() => {});
+}
+const klangVor = () => klang([[0, 880, .25], [.2, 880, .35]]);
+const klangEnde = () => klang([[0, 784, .7], [.3, 659, .7], [.6, 523, 1.8]]);
+
 // ---------- Umdrehen ----------
 function umdrehen() {
   if (dreh) return;
   const t = Date.now(), d = ruhig.matches ? 0 : DREH;
   const rest = anteil(t);
-  if (d) dreh = { start: t, rest }; else seite = -seite;
+  if (tonVor || tonEnde) tonBereit();
+  if (d) dreh = { start: t, rest, von: dran };
+  dran = (dran + 1) % spieler;
   ende = t + d + dauer * 1000;
   $('tier').getAnimations().forEach(a => a.cancel());
   sichern(); wachhalten();
@@ -96,23 +131,67 @@ function sandform(winkel, m, s) {
 // ---------- Zeichnen ----------
 const c = $('bild'), g = c.getContext('2d');
 let B = 0, H = 0, S = 1, mx = 0, my = 0, boden = 0, tierB = 0;
+let rand = null, plaetze = [];   // Laufweg am Bildschirmrand ab 3 Spielern
 function masse() {
   const r = $('uhr').getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1);
   B = r.width; H = r.height;
   c.width = Math.round(B * d); c.height = Math.round(H * d);
   g.setTransform(d, 0, 0, d, 0, 0);
-  S = Math.min((H - 64) / 236, B / 205, 2.7);
+  const frei = spieler > 2 ? 58 : 0;   // Platz für die oberen Ecken
+  S = Math.min((H - 64 - frei) / 236, B / 205, 2.7);
   const unten = Math.max(34, 16 * S);
   boden = H - unten;
-  mx = B / 2; my = Math.min(boden - 114 * S, H / 2 + 20);
+  mx = B / 2; my = Math.min(boden - 114 * S, H / 2 + 20 + frei / 2);
   boden = my + 114 * S;
   $('uhr').style.setProperty('--bodenhoehe', (H - boden + 5 * S) + 'px');
   tierB = 62 * S;
+  raender();
   const st = $('steht').style, ku = $('kugel').style, k = tierB * .54;
   st.width = tierB + 'px'; st.left = -tierB / 2 + 'px'; st.top = -tierB * 88 / 140 + 'px';
   ku.width = ku.height = k + 'px'; ku.left = -k / 2 + 'px'; ku.top = -k + 'px';
 }
 new ResizeObserver(masse).observe($('uhr'));
+
+// Plätze im Uhrzeigersinn, erster unten links. Weg: linke Kante hoch, oben nach rechts, rechts runter, unten zurück
+function raender() {
+  const b = $('buehne'), cs = getComputedStyle(b), px = k => parseFloat(cs[k]) || 0;
+  const l = px('paddingLeft'), o = px('paddingTop'), r = b.clientWidth - px('paddingRight'), u = b.clientHeight - px('paddingBottom');
+  $('plaetze').replaceChildren();
+  if (spieler < 3) { rand = null; return; }
+  tierB = Math.min(tierB, 92, (B > H * 1.6 ? 92 : (b.clientWidth - 176) / 2));
+  const w = r - l, h = u - o, ecke = tierB / 2 + 8, st = 6;
+  rand = { l: l + st, o: o + st, r: r - st, u: u - st, w: w - 2 * st, h: h - 2 * st };
+  const W = rand.w, V = rand.h, e = ecke - st;
+  // Strecke entlang des Rands, gemessen ab der Ecke unten links
+  const P = { ul: -e, ml: V / 2, ol: V + e, or: V + W - e, mr: V + W + V / 2, ur: 2 * V + W + e };
+  plaetze = { 3: ['ul', 'ol', 'or'], 4: ['ul', 'ol', 'or', 'ur'], 5: ['ul', 'ol', 'or', 'mr', 'ur'], 6: ['ul', 'ml', 'ol', 'or', 'mr', 'ur'] }[spieler].map(k => P[k]);
+  for (const s of plaetze) {  // kleiner Absatz, auf dem das Tier sitzt
+    const q = ort(s), i = document.createElement('i'), lang = tierB + 8, m = i.style;
+    if (q.w % 180) {
+      m.top = q.y - lang / 2 + 'px'; m.height = lang + 'px'; m.width = (q.w > 0 ? q.x : b.clientWidth - q.x) + 'px';
+      m[q.w > 0 ? 'left' : 'right'] = 0; m.borderRadius = q.w > 0 ? '0 6px 6px 0' : '6px 0 0 6px';
+    } else {
+      m.left = q.x - lang / 2 + 'px'; m.width = lang + 'px'; m.height = (q.w ? q.y : b.clientHeight - q.y) + 'px';
+      m[q.w ? 'top' : 'bottom'] = 0; m.borderRadius = q.w ? '0 0 6px 6px' : '6px 6px 0 0';
+    }
+    $('plaetze').append(i);
+  }
+}
+// Punkt am Rand und Drehung des Tiers (Füße zeigen zum Rand)
+function ort(s) {
+  const { l, o, r, u, w, h } = rand, um = 2 * (w + h);
+  s = (s % um + um) % um;
+  if (s < h) return { x: l, y: u - s, w: 90 };
+  if ((s -= h) < w) return { x: l + s, y: o, w: 180 };
+  if ((s -= w) < h) return { x: r, y: o + s, w: -90 };
+  return { x: r - (s - h), y: u, w: 0 };
+}
+// Die Kugel nimmt die Ecken innen, ihr Mittelpunkt bleibt einen Radius vom Rand weg
+function kugelort(s, k) {
+  const q = ort(s), { l, o, r, u } = rand;
+  if (q.w % 180) q.y = Math.min(u - k, Math.max(o + k, q.y)); else q.x = Math.min(r - k, Math.max(l + k, q.x));
+  return q;
+}
 
 function vieleck(p) { p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); }
 function balken(x, y, b, h, r, f) { g.fillStyle = f; g.beginPath(); g.roundRect(x, y, b, h, r); g.fill(); }
@@ -144,10 +223,10 @@ function zeichne(t) {
   balken(-69, -104, 7, 208, 3, '#b98a5c'); balken(62, -104, 7, 208, 3, '#b98a5c');
   // Glas
   const glas = new Path2D();
-  const rand = [];
-  for (let i = N; i >= -N; i--) rand.push([weite(Math.abs(i) / N) + 1.6, HOCH * i / N]);
-  rand.forEach(([x, y], i) => i ? glas.lineTo(x, y) : glas.moveTo(x, y));
-  rand.reverse().forEach(([x, y]) => glas.lineTo(-x, y));
+  const umriss = [];
+  for (let i = N; i >= -N; i--) umriss.push([weite(Math.abs(i) / N) + 1.6, HOCH * i / N]);
+  umriss.forEach(([x, y], i) => i ? glas.lineTo(x, y) : glas.moveTo(x, y));
+  umriss.reverse().forEach(([x, y]) => glas.lineTo(-x, y));
   glas.closePath();
   g.fillStyle = 'rgba(190,230,232,.13)'; g.fill(glas);
   g.restore();
@@ -191,37 +270,60 @@ function zeichne(t) {
   tier(p);
 }
 
-// ---------- Gürteltier: rollt beim Umdrehen auf die andere Seite ----------
+// ---------- Gürteltier: rollt beim Umdrehen zum nächsten Spieler ----------
 function tier(p) {
-  const el = $('tier'), platz = Math.min(B / 2 - tierB / 2 - 6, 88 * S), rollt = dreh && p > .1 && p < .9;
+  const el = $('tier'), rollt = dreh && p > .1 && p < .9, k = tierB * .27;   // k: Kugelradius
   const q = Math.min(1, Math.max(0, (p - .1) / .8)), e = q * q * (3 - 2 * q);
-  const x = seite * platz * (1 - 2 * e), blick = dreh && p >= .9 ? seite : -seite;
+  let x, y, w = 0, blick, weg;
+  if (rand) {
+    const um = 2 * (rand.w + rand.h), von = plaetze[dreh ? dreh.von : dran];
+    weg = dreh ? ((plaetze[dran] - von) % um + um) % um * e : 0;
+    const o = rollt ? kugelort(von + weg, k) : ort(von + weg);
+    ({ x, y, w } = o);
+    // Blick zur Bildschirmmitte
+    const m = $('buehne').clientWidth / 2;
+    blick = w === 0 ? (x < m ? 1 : -1) : w === 180 ? (x < m ? -1 : 1) : 1;
+  } else {
+    const platz = Math.min(B / 2 - tierB / 2 - 6, 88 * S), ab = (dreh ? dreh.von : dran) ? 1 : -1;
+    const seite = dreh && p >= .9 ? -ab : ab;
+    weg = -ab * platz * 2 * e;
+    x = $('uhr').offsetLeft + mx + ab * platz + weg; y = $('uhr').offsetTop + boden + 7 * S;
+    blick = -seite;
+  }
   el.classList.toggle('rollt', !!rollt);
-  el.style.translate = `${mx + x}px ${boden + 7 * S}px`;
+  el.style.translate = `${x}px ${y}px`;
+  el.style.rotate = w + 'deg';
   $('steht').style.transform = `scaleX(${blick})`;
-  $('kugel').style.transform = `rotate(${(x - seite * platz) / (tierB * .27)}rad)`;
+  $('kugel').style.transform = `rotate(${weg / k}rad)`;
 }
 
 // ---------- Ablauf ----------
 const text = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 function setze(el, s) { if (el.textContent !== s) el.textContent = s; }
+let warnt = false;
 function bild() {
   const t = Date.now();
-  if (dreh && t - dreh.start >= DREH) { dreh = null; seite = -seite; }
+  if (dreh && t - dreh.start >= DREH) { dreh = null; }
   if (ende && t >= ende) {
+    if (tonEnde && t - ende < 1500) klangEnde();
     ende = 0; fertigSeit = t; sichern(); wachhalten();
     if (!ruhig.matches) $('tier').animate(
       [{ transform: 'none' }, { transform: `translateY(${-16 * S}px)`, easing: 'ease-in' }, { transform: 'none' }],
       { duration: 480, iterations: 4, easing: 'ease-out' });
   }
+  const w = !!ende && !dreh && dauer > vorwarnung && ende - t <= vorwarnung * 1000;
+  if (w !== warnt) {
+    warnt = w; document.body.classList.toggle('warnt', w);
+    if (w && tonVor && ende - t > vorwarnung * 1000 - 1500) klangVor();
+  }
   if (ende) fertigSeit = 0;
   setze($('rest'), text(ende ? Math.min(dauer, Math.ceil((ende - t) / 1000)) : fertigSeit ? 0 : dauer));
-  setze($('hinweis'), ende ? 'Tippen startet neu' : fertigSeit ? 'Zeit ist um – tippen startet neu' : 'Tippen zum Umdrehen');
+  setze($('hinweis'), warnt ? 'Gleich ist die Zeit um' : ende ? 'Tippen startet neu' : fertigSeit ? 'Zeit ist um – tippen startet neu' : 'Tippen zum Umdrehen');
   if (B) zeichne(t);
   requestAnimationFrame(bild);
 }
 
-// ---------- Zeit einstellen ----------
+// ---------- Einstellungen ----------
 const ZEILE = 44, raeder = { min: 99, sek: 59 };
 const wert = id => Math.min(raeder[id], Math.max(0, Math.round($(id).scrollTop / ZEILE)));
 function pruefen() {
@@ -243,7 +345,23 @@ for (const id in raeder) {
     if (d) { e.preventDefault(); r.scrollTop = (wert(id) + d) * ZEILE; }
   });
 }
+let neuSp = 2, neuVw = 10;
+function stufen() {
+  $('spWert').textContent = neuSp;
+  $('vwWert').textContent = neuVw ? neuVw + ' Sek.' : 'Aus';
+  $('spMinus').disabled = neuSp <= 2; $('spPlus').disabled = neuSp >= 6;
+  $('vwMinus').disabled = neuVw <= 0; $('vwPlus').disabled = neuVw >= 60;
+}
+$('spMinus').onclick = () => { neuSp--; stufen(); };
+$('spPlus').onclick = () => { neuSp++; stufen(); };
+$('vwMinus').onclick = () => { neuVw -= 5; stufen(); };
+$('vwPlus').onclick = () => { neuVw += 5; stufen(); };
+// Beim Einschalten kurz vorspielen
+$('tonVor').onchange = e => { if (e.target.checked) { tonBereit(); klangVor(); } };
+$('tonEnde').onchange = e => { if (e.target.checked) { tonBereit(); klangEnde(); } };
 $('einstellen').onclick = () => {
+  neuSp = spieler; neuVw = vorwarnung; stufen();
+  $('tonVor').checked = tonVor; $('tonEnde').checked = tonEnde;
   $('blatt').showModal();
   $('min').scrollTop = Math.floor(dauer / 60) * ZEILE;
   $('sek').scrollTop = dauer % 60 * ZEILE;
@@ -256,8 +374,11 @@ $('fertig').onclick = () => {
   if (!neu) return;
   if (neu !== dauer) {        // neue Zeit: Uhr steht und wartet aufs Umdrehen
     dauer = neu; ende = 0; dreh = null; fertigSeit = 0;
-    sichern(); wachhalten();
+    wachhalten();
   }
+  if (neuSp !== spieler) { spieler = neuSp; dran = 0; dreh = null; masse(); }
+  vorwarnung = neuVw; tonVor = $('tonVor').checked; tonEnde = $('tonEnde').checked;
+  sichern();
   $('blatt').close();
 };
 
